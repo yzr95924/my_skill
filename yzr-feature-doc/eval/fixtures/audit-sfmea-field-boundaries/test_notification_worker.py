@@ -44,3 +44,14 @@ def test_send_empty_batch():
     repo = FakeRepository([])
 
     assert send_batch(repo, FakeSender(), {"retry_times": 3, "retry_interval": 0}) == 0
+
+
+def test_invalid_retry_times_assertion():
+    notifications = [make_notification()]
+    repo = FakeRepository(notifications)
+
+    try:
+        send_batch(repo, FakeSender(), {"retry_times": 0, "retry_interval": 0})
+    except AssertionError:
+        return
+    raise AssertionError("expected debug assertion")
