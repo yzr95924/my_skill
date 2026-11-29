@@ -28,6 +28,10 @@
         "should_trigger": true
     },
     {
+        "query": "帮我审计这份 SFMEA 分析文档，重点看故障模式选得对不对",
+        "should_trigger": true
+    },
+    {
         "query": "只检查这段代码的故障模式，不用写文档",
         "should_trigger": false
     },
