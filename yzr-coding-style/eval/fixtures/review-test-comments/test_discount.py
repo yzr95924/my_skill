@@ -12,9 +12,9 @@ def calc_discount(price, tier):
 
 
 def test_gold_discount():
-    # Goal: verify gold-tier orders receive the configured discount
-    # Case: a gold-tier order with subtotal 100
-    # Checks: discounted subtotal is 80
+    # goal: verify gold-tier orders receive the configured discount
+    # case: a gold-tier order with subtotal 100
+    # checks: discounted subtotal is 80
     # Steps: call calc_discount and compare the result with 80
     assert calc_discount(100, "gold") == 80
 
