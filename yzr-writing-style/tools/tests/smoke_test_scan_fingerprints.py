@@ -327,6 +327,107 @@ def fullwidth_form_negative_inside_fence():
 
 
 @case
+def non_typeable_positive_superscript_footnote():
+    text = "磁盘占用按活 LBA/seg（M）⁴ 估算。\n"
+    hits = scan_text(text, "a.md")
+    expect(len(hits) == 1 and hits[0].pid == "NON-TYPEABLE" and hits[0].count == 1, hits)
+
+
+@case
+def non_typeable_positive_subscript():
+    text = "水分子是 H₂O。\n"
+    hits = scan_text(text, "a.md")
+    expect(len(hits) == 1 and hits[0].pid == "NON-TYPEABLE" and hits[0].count == 1, hits)
+
+
+@case
+def non_typeable_positive_zero_width_and_invisible():
+    text = "\ufeff软连字\u00ad符，词连接\u2060符，零宽\u200d连接，方向\u202e控制，行\u2028段\u2029分隔。\n"
+    hits = scan_text(text, "a.md")
+    expect(len(hits) == 1 and hits[0].pid == "NON-TYPEABLE" and hits[0].count == 7, hits)
+
+
+@case
+def non_typeable_positive_unusual_spaces():
+    text = "词\u00a0间隔，窄\u202f空格，细\u2009空格。\n"
+    hits = scan_text(text, "a.md")
+    expect(len(hits) == 1 and hits[0].pid == "NON-TYPEABLE" and hits[0].count == 3, hits)
+
+
+@case
+def non_typeable_positive_variation_selector_midline():
+    # 行中 emoji 的变体选择符：EMOJI 行首锚定够不着，由本模式收
+    text = "跑完 ✅\ufe0f 再继续。\n"
+    hits = scan_text(text, "a.md")
+    expect(len(hits) == 1 and hits[0].pid == "NON-TYPEABLE" and hits[0].count == 1, hits)
+
+
+@case
+def non_typeable_positive_control_chars():
+    text = "粘贴的终端输出\x1b[31m红色\x1b[0m结束。\n"
+    hits = scan_text(text, "a.md")
+    expect(len(hits) == 1 and hits[0].pid == "NON-TYPEABLE" and hits[0].count == 2, hits)
+
+
+@case
+def non_typeable_negative_unit_exponents():
+    # ² ³ 是 m² / m³ 式常规单位写法，Latin-1 区位不收
+    text = "面积 5 m²，体积 3 m³。\n"
+    expect(scan_text(text, "a.md") == [])
+
+
+@case
+def non_typeable_negative_typeable_symbols():
+    # 制表符与输入法符号表能打出的数学符号不收
+    text = "列 A\t列 B\n误差 ±5%，a ≠ b，x ≈ y。\n"
+    expect(scan_text(text, "a.md") == [])
+
+
+@case
+def non_typeable_negative_ideographic_space_not_double_counted():
+    # 全角空格归 FULLWIDTH-FORM，本模式不重复收
+    text = "词语\u3000间隔。\n"
+    hits = scan_text(text, "a.md")
+    expect(len(hits) == 1 and hits[0].pid == "FULLWIDTH-FORM", hits)
+
+
+@case
+def non_typeable_negative_inline_code():
+    text = "示例 `10⁴` 照抄。\n"
+    expect(scan_text(text, "a.md") == [])
+
+
+@case
+def non_typeable_negative_inside_fence():
+    text = "```\n10⁴\n```\n"
+    expect(scan_text(text, "a.md") == [])
+
+
+@case
+def non_typeable_positive_line_internal_control_chars():
+    # \f \x1e \x85 曾被 splitlines 当换行吃掉，按 \n 分行后才扫得到
+    text = "段内换页\x0c符，记录\x1e分隔，下一行\x85符。\n"
+    hits = scan_text(text, "a.md")
+    expect(len(hits) == 1 and hits[0].pid == "NON-TYPEABLE" and hits[0].count == 3, hits)
+
+
+@case
+def line_split_ignores_exotic_separators():
+    # U+2028 不拆行：命中行号只按 \n 计
+    text = "a\u2028b\n句子" + DASH + "尾巴。\n"
+    hits = scan_text(text, "a.md")
+    dash = [h for h in hits if h.pid == "DASH"]
+    expect(len(dash) == 1 and dash[0].line == 2, hits)
+
+
+@case
+def line_split_keeps_crlf_hit():
+    text = "句子" + DASH + "尾巴。\r\n"
+    hits = scan_text(text, "a.md")
+    expect(len(hits) == 1 and hits[0].line == 1, hits)
+
+
+@case
 def geometric_lead_positive_bullet():
     # ★ 类图形符号与 emoji 同走行首锚定
     text = "- ★ 重点\n"
@@ -393,6 +494,18 @@ def cli_missing_path_fails_loudly():
         proc = subprocess.run([sys.executable, str(script), str(Path(td) / "nope.md")], capture_output=True, text=True)
         expect(proc.returncode != 0, proc)
         expect("ERROR" in proc.stderr, proc.stderr)
+
+
+@case
+def cli_skipped_non_utf8_exits_two():
+    # 跳过只在 stderr 告警时，"没扫到"会被当成"零命中"，退出码要能区分
+    with tempfile.TemporaryDirectory() as td:
+        (Path(td) / "good.md").write_text("句子" + DASH + "尾巴。\n", encoding="utf-8")
+        (Path(td) / "gbk.md").write_bytes("句子，尾巴。\n".encode("gbk"))
+        script = SKILL_ROOT / "tools" / "scan_fingerprints.py"
+        proc = subprocess.run([sys.executable, str(script), td], capture_output=True, text=True)
+        expect(proc.returncode == 2, proc)
+        expect("WARNING" in proc.stderr and "DASH" in proc.stdout, proc)
 
 
 def main() -> int:

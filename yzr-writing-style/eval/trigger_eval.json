@@ -4,6 +4,7 @@
   {"query": "把这段会议记录整理成一份 wiki 页面", "should_trigger": true},
   {"query": "用几个模型交叉评审一下这篇设计文档", "should_trigger": true},
   {"query": "帮我给这个工具写一份使用说明文档", "should_trigger": true},
+  {"query": "帮我润色一下这段 README 的措辞", "should_trigger": true},
   {"query": "帮我修一下这个登录超时的 bug", "should_trigger": false},
   {"query": "用几个模型交叉评审这个登录超时的代码问题", "should_trigger": false},
   {"query": "这段 Python 代码为什么会死循环", "should_trigger": false},
